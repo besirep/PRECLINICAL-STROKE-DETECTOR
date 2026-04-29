@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GISING — Real-Time Stroke Detection</title>
+    <meta name="description" content="GISING is a real-time AI-powered stroke detection and EMS alert system that monitors patient telemetry data." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="root">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-inner">
+          <div class="logo">
+            <div class="logo-icon">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="12" stroke="url(#grad)" stroke-width="2"/>
+                <path d="M7 14h3l2-5 3 10 2-8 2 3h2" stroke="url(#grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="grad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#f43f5e"/>
+                    <stop offset="1" stop-color="#a855f7"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <span class="logo-text">GISING</span>
+            <span class="logo-sub">Stroke Detection System</span>
+          </div>
+          <div class="header-status">
+            <span id="connection-dot" class="status-dot offline"></span>
+            <span id="connection-label" class="status-label">Connecting…</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Alert Banner -->
+      <div id="alert-banner" class="alert-banner hidden">
+        <div class="alert-banner-inner">
+          <div class="alert-icon">🚨</div>
+          <div class="alert-content">
+            <div class="alert-title">CRITICAL — EMS DISPATCH REQUIRED</div>
+            <div id="alert-report" class="alert-report"></div>
+          </div>
+          <button id="dismiss-alert" class="dismiss-btn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Anomaly Banner -->
+      <div id="anomaly-banner" class="anomaly-banner hidden">
+        <div class="alert-banner-inner">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-content">
+            <div class="alert-title">Anomaly Detected</div>
+            <div id="anomaly-report" class="alert-report"></div>
+          </div>
+          <button id="dismiss-anomaly" class="dismiss-btn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Main -->
+      <main class="main">
+        <!-- Vitals Cards -->
+        <section class="vitals-grid">
+          <div class="vital-card" id="card-hr">
+            <div class="vital-header">
+              <span class="vital-icon">❤️</span>
+              <span class="vital-label">Heart Rate</span>
+              <span class="vital-status" id="hr-status">—</span>
+            </div>
+            <div class="vital-value" id="hr-value">—</div>
+            <div class="vital-unit">BPM</div>
+            <div class="vital-bar-wrap"><div class="vital-bar" id="hr-bar"></div></div>
+          </div>
+
+          <div class="vital-card" id="card-temp">
+            <div class="vital-header">
+              <span class="vital-icon">🌡️</span>
+              <span class="vital-label">Body Temperature</span>
+              <span class="vital-status" id="temp-status">—</span>
+            </div>
+            <div class="vital-value" id="temp-value">—</div>
+            <div class="vital-unit">°C</div>
+            <div class="vital-bar-wrap"><div class="vital-bar" id="temp-bar"></div></div>
+          </div>
+
+          <div class="vital-card" id="card-z">
+            <div class="vital-header">
+              <span class="vital-icon">📐</span>
+              <span class="vital-label">Z-Axis (Tilt)</span>
+              <span class="vital-status" id="z-status">—</span>
+            </div>
+            <div class="vital-value" id="z-value">—</div>
+            <div class="vital-unit">g</div>
+            <div class="vital-bar-wrap"><div class="vital-bar" id="z-bar"></div></div>
+          </div>
+
+          <div class="vital-card" id="card-prob">
+            <div class="vital-header">
+              <span class="vital-icon">🧠</span>
+              <span class="vital-label">Stroke Probability</span>
+              <span class="vital-status" id="prob-status">AI</span>
+            </div>
+            <div class="vital-value" id="prob-value">—</div>
+            <div class="vital-unit">%</div>
+            <div class="vital-bar-wrap"><div class="vital-bar" id="prob-bar" style="background: linear-gradient(90deg,#a855f7,#f43f5e)"></div></div>
+          </div>
+        </section>
+
+        <!-- Chart + Log -->
+        <section class="bottom-grid">
+          <div class="chart-card">
+            <div class="card-header">
+              <h2>Live Telemetry Feed</h2>
+              <span id="last-update" class="last-update">No data yet</span>
+            </div>
+            <canvas id="telemetry-chart" height="200"></canvas>
+          </div>
+
+          <div class="log-card">
+            <div class="card-header">
+              <h2>Event Log</h2>
+              <button id="clear-log" class="clear-btn">Clear</button>
+            </div>
+            <ul id="event-log" class="event-log">
+              <li class="log-entry log-info">Waiting for telemetry data…</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+
+      <!-- ════════════════════════════════════════
+           SIMULATOR SECTION
+      ════════════════════════════════════════ -->
+      <section class="sim-section" id="simulator">
+        <div class="sim-header">
+          <div class="sim-title-group">
+            <div class="sim-icon">🧪</div>
+            <div>
+              <h2 class="sim-title">Telemetry Simulator</h2>
+              <p class="sim-subtitle">Manually set patient vitals and orchestrate an AI analysis</p>
+            </div>
+          </div>
+          <div class="sim-controls-top">
+            <label class="stream-toggle" id="stream-toggle-wrap">
+              <input type="checkbox" id="auto-stream-toggle" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-label">Auto-stream (2s)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sim-sliders">
+          <!-- Heart Rate Slider -->
+          <div class="slider-group" id="sg-hr">
+            <div class="slider-meta">
+              <div class="slider-info">
+                <span class="slider-icon">❤️</span>
+                <span class="slider-name">Heart Rate</span>
+                <span class="slider-range-hint">40 – 220 BPM</span>
+              </div>
+              <div class="slider-val-wrap">
+                <span class="slider-current" id="val-hr">72</span>
+                <span class="slider-unit">BPM</span>
+                <span class="slider-badge" id="badge-hr">NORMAL</span>
+              </div>
+            </div>
+            <div class="range-track-wrap">
+              <div class="range-zones">
+                <div class="zone zone-ok"   style="left:0%;width:36%">Normal</div>
+                <div class="zone zone-warn" style="left:36%;width:22%">High</div>
+                <div class="zone zone-crit" style="left:58%;width:42%">Critical</div>
+              </div>
+              <input type="range" id="slider-hr" class="sim-range" min="40" max="220" value="72" step="1" />
+            </div>
+          </div>
+
+          <!-- Temperature Slider -->
+          <div class="slider-group" id="sg-temp">
+            <div class="slider-meta">
+              <div class="slider-info">
+                <span class="slider-icon">🌡️</span>
+                <span class="slider-name">Body Temperature</span>
+                <span class="slider-range-hint">30 – 42 °C</span>
+              </div>
+              <div class="slider-val-wrap">
+                <span class="slider-current" id="val-temp">36.6</span>
+                <span class="slider-unit">°C</span>
+                <span class="slider-badge" id="badge-temp">NORMAL</span>
+              </div>
+            </div>
+            <div class="range-track-wrap">
+              <div class="range-zones">
+                <div class="zone zone-crit" style="left:0%;width:45.8%">Hypothermia</div>
+                <div class="zone zone-ok"   style="left:45.8%;width:19.2%">Normal</div>
+                <div class="zone zone-warn" style="left:65%;width:23.3%">Fever</div>
+                <div class="zone zone-crit" style="left:88.3%;width:11.7%">Hyperpyrexia</div>
+              </div>
+              <input type="range" id="slider-temp" class="sim-range" min="30" max="42" value="36.6" step="0.1" />
+            </div>
+          </div>
+
+          <!-- Z-Axis Slider -->
+          <div class="slider-group" id="sg-z">
+            <div class="slider-meta">
+              <div class="slider-info">
+                <span class="slider-icon">📐</span>
+                <span class="slider-name">Z-Axis (Tilt / Gravity)</span>
+                <span class="slider-range-hint">0 – 10 g</span>
+              </div>
+              <div class="slider-val-wrap">
+                <span class="slider-current" id="val-z">9.8</span>
+                <span class="slider-unit">g</span>
+                <span class="slider-badge" id="badge-z">UPRIGHT</span>
+              </div>
+            </div>
+            <div class="range-track-wrap">
+              <div class="range-zones">
+                <div class="zone zone-crit" style="left:0%;width:20%">Collapse</div>
+                <div class="zone zone-warn" style="left:20%;width:20%">Low</div>
+                <div class="zone zone-ok"   style="left:40%;width:60%">Upright</div>
+              </div>
+              <input type="range" id="slider-z" class="sim-range" min="0" max="10" value="9.8" step="0.1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Orchestrate Button -->
+        <div class="sim-action">
+          <div class="sim-preview">
+            <span class="preview-label">Packet preview:</span>
+            <code id="packet-preview">{ "heart_rate": 72, "temperature": 36.6, "z_axis": 9.8 }</code>
+          </div>
+          <button id="orchestrate-btn" class="orchestrate-btn">
+            <span class="btn-icon">🚀</span>
+            <span class="btn-text">Orchestrate Data</span>
+            <span class="btn-sub">Send to AI Analysis</span>
+          </button>
+        </div>
+
+        <!-- AI Analysis Result (inline, appears after orchestration) -->
+        <div id="ai-result-panel" class="ai-result-panel hidden">
+          <div class="ai-result-header">
+            <span class="ai-result-icon">🧠</span>
+            <h3>Gemini 2.5 Flash Analysis</h3>
+            <span id="ai-result-time" class="ai-result-time"></span>
+          </div>
+          <div class="ai-result-body">
+            <div class="ai-metric-row">
+              <div class="ai-metric">
+                <div class="ai-metric-label">Stroke Probability</div>
+                <div class="ai-metric-value" id="ai-prob">—</div>
+                <div class="ai-prob-bar-wrap"><div class="ai-prob-bar" id="ai-prob-bar"></div></div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-label">Intervention Required</div>
+                <div class="ai-metric-value" id="ai-intervention">—</div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-label">Classification</div>
+                <div class="ai-metric-value" id="ai-benign">—</div>
+              </div>
+            </div>
+            <div class="ai-report">
+              <div class="ai-report-label">EMS Dispatch Report</div>
+              <div class="ai-report-text" id="ai-report-text">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thinking state -->
+        <div id="ai-thinking" class="ai-thinking hidden">
+          <div class="thinking-dots"><span></span><span></span><span></span></div>
+          <span>Gemini 2.5 Flash is analyzing the telemetry…</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>GISING v1.0 &mdash; Powered by Gemini AI &amp; Socket.io</span>
+        <span id="packet-count">0 packets received</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
